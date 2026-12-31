@@ -98,6 +98,8 @@ export function NativeChatEventDetails({
   findActive,
   rows,
   flush = false,
+  fullKey,
+  tail,
   footer,
   children
 }: {
@@ -109,6 +111,10 @@ export function NativeChatEventDetails({
   rows: boolean
   /** Lines up with the row's words, for a row that has no icon. */
   flush?: boolean
+  /** Where the transcript remembers Show more; without one it lasts as long as the row is mounted. */
+  fullKey?: string
+  /** Ends the details once they show whole, and never counts toward the cut. */
+  tail?: React.ReactNode
   /** Under the details, never cut with them. */
   footer?: React.ReactNode
   children: React.ReactNode
@@ -116,7 +122,7 @@ export function NativeChatEventDetails({
   const t = useTranslate()
   const body = useRef<HTMLDivElement | null>(null)
   const [cut, setCut] = useState(false)
-  const [chosenFull, setFull] = useState(!clamp)
+  const { open: chosenFull, setOpen: setFull } = useNativeChatDisclosure(fullKey, !clamp)
   const full = chosenFull || findActive
   useLayoutEffect(() => {
     const node = body.current
@@ -154,6 +160,7 @@ export function NativeChatEventDetails({
       >
         {children}
       </div>
+      {full || !cut ? tail : null}
       {clamp && !findActive && (cut || full) ? (
         <button
           type="button"
@@ -210,6 +217,8 @@ export function NativeChatEventRow({
   action,
   timestamp,
   details,
+  detailsFullKey,
+  detailsTail,
   detailsFooter,
   disclosureKey,
   defaultOpen = false,
@@ -241,6 +250,8 @@ export function NativeChatEventRow({
   action?: React.ReactNode
   timestamp?: number | null
   details?: React.ReactNode
+  detailsFullKey?: string
+  detailsTail?: React.ReactNode
   detailsFooter?: React.ReactNode
   /** Where the transcript remembers whether this row's details are open. */
   disclosureKey?: string
@@ -415,6 +426,8 @@ export function NativeChatEventRow({
             findActive={findActive}
             rows={detailsAreRows}
             flush={icon === undefined}
+            fullKey={detailsFullKey}
+            tail={detailsTail}
             footer={detailsFooter}
           >
             {details}

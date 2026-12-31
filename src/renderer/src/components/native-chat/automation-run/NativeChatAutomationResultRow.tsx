@@ -108,11 +108,9 @@ export function NativeChatAutomationResultRow({
     'settings',
     (settings) => settings?.nativeChatExpandedAutomationResults?.includes(automationKey) === true
   )
+  const disclosureKey = `automation-result:${note.runId}`
   const pendingExpansion = usePendingExpansion((pending) => pending[automationKey])
-  const { open, setOpen } = useNativeChatDisclosure(
-    `automation-result:${note.runId}`,
-    expandedByDefault
-  )
+  const { open, setOpen } = useNativeChatDisclosure(disclosureKey, expandedByDefault)
   const finished = note.outcome === 'finished'
   const sentHere = note.outcome === 'sentHere'
   const label = note.trigger === 'schedule' ? say('scheduled') : say('event')
@@ -127,54 +125,59 @@ export function NativeChatAutomationResultRow({
       timestamp={note.at}
       open={open}
       onToggle={() => setOpen(!open)}
-    >
-      <>
-        <NativeChatMarkdown
-          content={note.result}
-          variant="document"
-          renderCodeBlock={NativeChatCodeBlock}
-          className="text-sm text-card-foreground"
-        />
-        {note.untold ? null : (
-          <p className={`${ROW_NOTE} mt-2`}>
-            {note.readWith !== undefined
-              ? t('components.native-chat.automationResult.read', COPY.read, {
-                  name: note.botName
-                })
-              : cleared
-                ? t('components.native-chat.automationResult.cleared', COPY.cleared, {
-                    name: note.botName
-                  })
-                : t('components.native-chat.automationResult.notRead', COPY.notRead, {
-                    name: note.botName
-                  })}
-          </p>
-        )}
-        {sentHere ? null : (
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Checkbox
-                size="sm"
-                checked={pendingExpansion?.expanded ?? expandedByDefault}
-                onCheckedChange={(checked) =>
-                  setAutomationExpansion(automationKey, checked === true)
-                }
-              />
-              {t(
-                'components.native-chat.automationResult.expandByDefault',
-                'Expand results from this automation by default'
-              )}
-            </label>
-            <button
-              type="button"
-              className={RUN_LINK_BUTTON}
-              onClick={() => openBotAutomation(hostId, note.automationId, note.runId)}
-            >
-              {t('components.native-chat.automationResult.openRun', COPY.openRun)}
-            </button>
+      detailsFullKey={`${disclosureKey}:full`}
+      detailsTail={
+        note.untold && sentHere ? null : (
+          <div className="mt-1.5 flex flex-col gap-1.5">
+            {note.untold ? null : (
+              <p className={`${ROW_NOTE} mt-2`}>
+                {note.readWith !== undefined
+                  ? t('components.native-chat.automationResult.read', COPY.read, {
+                      name: note.botName
+                    })
+                  : cleared
+                    ? t('components.native-chat.automationResult.cleared', COPY.cleared, {
+                        name: note.botName
+                      })
+                    : t('components.native-chat.automationResult.notRead', COPY.notRead, {
+                        name: note.botName
+                      })}
+              </p>
+            )}
+            {sentHere ? null : (
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Checkbox
+                    size="sm"
+                    checked={pendingExpansion?.expanded ?? expandedByDefault}
+                    onCheckedChange={(checked) =>
+                      setAutomationExpansion(automationKey, checked === true)
+                    }
+                  />
+                  {t(
+                    'components.native-chat.automationResult.expandByDefault',
+                    'Expand results from this automation by default'
+                  )}
+                </label>
+                <button
+                  type="button"
+                  className={RUN_LINK_BUTTON}
+                  onClick={() => openBotAutomation(hostId, note.automationId, note.runId)}
+                >
+                  {t('components.native-chat.automationResult.openRun', COPY.openRun)}
+                </button>
+              </div>
+            )}
           </div>
-        )}
-      </>
+        )
+      }
+    >
+      <NativeChatMarkdown
+        content={note.result}
+        variant="document"
+        renderCodeBlock={NativeChatCodeBlock}
+        className="text-sm text-card-foreground"
+      />
     </NativeChatAutomationRowFrame>
   )
 }
