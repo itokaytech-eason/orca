@@ -2,7 +2,8 @@
 // row included). The fold keeps its first row's slot, so a lone update turns into the fold in place
 // when a second arrives, and its open state is keyed by the oldest row it holds (`nativeChatBotFoldKey`),
 // which survives a merge that replaces its first row. Anything that isn't an update (the owner's words,
-// the bot's turns and bars, receipts, diffs, Needs you cards, failures) ends the fold.
+// the bot's turns and bars, receipts, diffs, Needs you cards, failures, a result that opens by default)
+// ends the fold.
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { agentMessageSessionWorker } from '#shared/agent-session/view/messages/agent-message-dispatch'
 import type { OrchestrationSessionWorker } from '#shared/orchestration-session-workers'
@@ -67,6 +68,7 @@ function nativeChatSlotIsBotUpdate(
     slot.workRun !== undefined ||
     slot.itemNotes !== undefined ||
     slot.webhookSetupCard ||
+    slot.resultPreviewPx !== undefined ||
     slot.needsYou !== undefined
   ) {
     return false

@@ -1,4 +1,5 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import {
   makeAutomationResultNote,
   type AutomationResultNote
@@ -42,3 +43,31 @@ const rows = (
 
 export const states = defineFixture({ width: 560, render: () => rows })
 export const narrow = defineFixture({ width: 300, render: () => rows })
+
+const opened = (
+  <div className="space-y-1">
+    <NativeChatAutomationResultRow
+      note={note({ outcome: 'finished', result: 'Three advisories and two stale branches.' })}
+    />
+    <NativeChatAutomationResultRow
+      note={note({
+        outcome: 'finished',
+        runId: 'run-2',
+        result:
+          'Checked 48 packages.\n\n- Two advisories need an upgrade\n- One advisory has no fix yet\n- Nine branches are stale\n- The lockfile is current\n\nNext scan: Monday.'
+      })}
+    />
+    <NativeChatAutomationResultRow note={note({ runId: 'run-3' })} />
+  </div>
+)
+
+export const opensByDefault = defineFixture({
+  width: 560,
+  store: {
+    settings: {
+      ...getDefaultSettings('/home/test'),
+      nativeChatExpandedAutomationResults: ['["local","auto-1"]']
+    }
+  },
+  render: () => opened
+})

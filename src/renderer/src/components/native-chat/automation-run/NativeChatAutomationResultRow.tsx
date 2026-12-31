@@ -22,7 +22,8 @@ import { NativeChatMarkdown } from '../markdown/NativeChatMarkdown'
 import { NativeChatCodeBlock } from '../markdown/code/NativeChatCodeBlock'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { useNativeChatDisclosure } from '../messages/disclosure/native-chat-disclosure-store'
-import { automationExpansionKey } from './automation-expansion-key'
+import { nativeChatAutomationResultDisclosureKey } from '../messages/disclosure/native-chat-disclosure-keys'
+import { automationExpansionKey, automationResultOpensByDefault } from './automation-expansion-key'
 import { useAutomationRunWording } from './automation-run-wording'
 import { RUN_LINK_BUTTON } from './automation-run-link-button'
 import { NativeChatAutomationRowFrame, ROW_NOTE } from './NativeChatAutomationRowFrame'
@@ -108,9 +109,12 @@ export function NativeChatAutomationResultRow({
     'settings',
     (settings) => settings?.nativeChatExpandedAutomationResults?.includes(automationKey) === true
   )
-  const disclosureKey = `automation-result:${note.runId}`
+  const opensByDefault = useAppStoreKey('settings', (settings) =>
+    automationResultOpensByDefault(note, hostId, settings?.nativeChatExpandedAutomationResults)
+  )
+  const disclosureKey = nativeChatAutomationResultDisclosureKey(note.runId)
   const pendingExpansion = usePendingExpansion((pending) => pending[automationKey])
-  const { open, setOpen } = useNativeChatDisclosure(disclosureKey, expandedByDefault)
+  const { open, setOpen } = useNativeChatDisclosure(disclosureKey, opensByDefault)
   const finished = note.outcome === 'finished'
   const sentHere = note.outcome === 'sentHere'
   const label = note.trigger === 'schedule' ? say('scheduled') : say('event')

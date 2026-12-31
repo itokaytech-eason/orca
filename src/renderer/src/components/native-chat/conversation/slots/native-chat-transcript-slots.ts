@@ -16,10 +16,14 @@ import {
   nativeChatTurnFold,
   nativeChatTurnFoldRow
 } from '#shared/native-chat/transcript/folding/native-chat-turn-fold'
+import { nativeChatNoticeBlock } from '#shared/native-chat/transcript/notices/native-chat-notice'
 import { nativeChatRowRendersContent } from '#shared/native-chat/transcript/row-content/native-chat-row-content'
 import { drawsNonSuppressedUsageLimitRow } from './native-chat-usage-limit-notice-row'
 import { nativeChatMarkdownImageSources } from '../../markdown/native-chat-markdown-image-sources'
-import { NATIVE_CHAT_SUBAGENT_HEAD_PX } from '../../viewport/virtualization/native-chat-row-height-estimate'
+import {
+  NATIVE_CHAT_SUBAGENT_HEAD_PX,
+  nativeChatResultPreviewHeight
+} from '../../viewport/virtualization/native-chat-row-height-estimate'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
 import type { NativeChatResolvedPrompt } from '#shared/native-chat/input/questions/native-chat-resolution-receipt'
 import type { NativeChatTurnDiff } from '#shared/native-chat/tools/native-chat-turn-diffs'
@@ -127,6 +131,8 @@ export type NativeChatMessageSlot = {
   /** Pull requests this row's turn opened, drawn after it. */
   openedPullRequests?: readonly NativeChatOpenedPullRequest[]
   estimatedHeight: number
+  /** On an automation result that opens by default: what its preview adds to the closed row. */
+  resultPreviewPx?: number
   /** Members of an unbroken work run, with message as its head. */
   workRun?: readonly NativeChatMessage[]
   /** Image inspections sharing a single preview strip, in journal order. */
@@ -295,6 +301,10 @@ export function buildNativeChatTranscript(
     if (drawsRow || status || turnDiff || openedPullRequests) {
       const saved = input.botChat ? message.automationSaved?.automation : undefined
       const webhookSetupCard = saved && !saved.once && automationHookId(saved) !== null
+      const result = input.opensAutomationResult
+        ? nativeChatNoticeBlock(message.blocks)?.automationResult
+        : undefined
+      const previewsResult = result && drawsRow && input.opensAutomationResult?.(result)
       const slot: NativeChatMessageSlot = {
         kind: 'message',
         message,
@@ -311,6 +321,9 @@ export function buildNativeChatTranscript(
         drawsMessage: drawsRow,
         turnFolds: turnKey !== undefined && foldableTurnKeys.has(turnKey),
         ...(webhookSetupCard && { webhookSetupCard }),
+        ...(previewsResult && {
+          resultPreviewPx: nativeChatResultPreviewHeight(result.result, typography)
+        }),
         ...(turnKey !== undefined && automationTurns.has(turnKey) && { inAutomationTurn: true }),
         ...(turnKey !== undefined && actingTurns.has(turnKey) && { inActingTurn: true }),
         turnDiff,

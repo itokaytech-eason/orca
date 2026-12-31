@@ -143,6 +143,26 @@ function estimateNativeChatTextLines(
   return lines
 }
 
+/** A result card (`NativeChatEventDetails`): margins and padding, a text line, a paragraph gap, a
+ *  list's margins, the cut, then Show more or, uncut, its read note and controls. */
+const RESULT_CARD = { chrome: 20, line: 23, gap: 8, list: 16, cut: 86, showMore: 22, tail: 60 }
+
+/** What an automation result's row grows by when it opens into its preview. */
+export function nativeChatResultPreviewHeight(
+  result: string,
+  { charsPerLine, spacingScale } = DEFAULT_ROW_TYPOGRAPHY
+): number {
+  const { chrome, line, gap, list, cut, showMore, tail } = RESULT_CARD
+  // Lines past these are always past the cut.
+  const lines = result.split('\n', Math.ceil(cut / gap))
+  const text = lines.reduce(
+    (height, words) =>
+      height + (words.trim() === '' ? gap : line * Math.ceil(words.length / charsPerLine)),
+    lines.some((words) => /^\s*(?:[-*+]|\d+\.)\s/.test(words)) ? list : 0
+  )
+  return (chrome + (text > cut ? cut + showMore : text + tail)) * spacingScale
+}
+
 const metricsCache = new WeakMap<
   NativeChatMessage,
   {

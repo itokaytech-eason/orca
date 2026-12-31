@@ -24,6 +24,10 @@ import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-in
 import { createNativeChatStreamedTranscript } from './native-chat-transcript-streamed-slots'
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { useNativeChatWorkers } from '../../native-chat-workers-context'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import type { AutomationResultNote } from '#shared/bots/automations/bot-automation-result-note'
+import { automationResultOpensByDefault } from '../../automation-run/automation-expansion-key'
 import { useBotForChat } from '@/lib/bots/workspaces/bot-workspace'
 import { useResolvedAskMessageIds } from '../../bot-items/bot-item-live-read'
 import { useBotRequestFoldedMail } from '../../bot-request-folded-mail'
@@ -152,6 +156,20 @@ export function useNativeChatTranscriptSlots(
   const botChat = useNativeChatInBotChat()
   const chatBot = useBotForChat(botChat ? visualOwner : null)
   const botAnswers = useContext(NativeChatBotAnswerContext) || botChat
+  // Compared by content: every settings save replaces the list, which would rebuild the transcript.
+  const expandedResults = useAppStoreKey(
+    'settings',
+    useShallow((settings) => settings?.nativeChatExpandedAutomationResults)
+  )
+  const resultHostId = getRuntimeTargetHostId(visualOwner?.target ?? { kind: 'local' })
+  const opensAutomationResult = useMemo(
+    () =>
+      expandedResults?.length
+        ? (note: AutomationResultNote) =>
+            automationResultOpensByDefault(note, resultHostId, expandedResults)
+        : undefined,
+    [expandedResults, resultHostId]
+  )
   const { findActive } = useContext(NativeChatToolRunWindowContext)
   const unfoldedForFind = useDeferredValue(botChat && findActive, false)
   const imageSources = visualOwner
@@ -288,6 +306,7 @@ export function useNativeChatTranscriptSlots(
       foldedRequestMail,
       resolvedAskMessageIds,
       timedRows: botChat ? timedRows : undefined,
+      opensAutomationResult,
       showsMcpApp
     }),
     [
@@ -299,6 +318,7 @@ export function useNativeChatTranscriptSlots(
       foldedRequestMail,
       resolvedAskMessageIds,
       timedRows,
+      opensAutomationResult,
       leavingTurns,
       turnWatch,
       usageLimitNoticeDraws,
@@ -349,6 +369,7 @@ export function useNativeChatTranscriptSlots(
     liveStep,
     botChat,
     unfoldedForFind,
+    opensAutomationResult,
     quietTurnKeys
   }
 }

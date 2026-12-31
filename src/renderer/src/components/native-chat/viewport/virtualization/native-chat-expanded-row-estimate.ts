@@ -1,7 +1,9 @@
 import { isToolCallBlock, type NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { isNativeChatThought } from '#shared/native-chat/transcript/row-content/native-chat-narration'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
+import { nativeChatNoticeBlock } from '#shared/native-chat/transcript/notices/native-chat-notice'
 import {
+  nativeChatAutomationResultDisclosureKey,
   nativeChatBotFoldDisclosureKey,
   nativeChatToolRunDisclosureKey
 } from '../../messages/disclosure/native-chat-disclosure-keys'
@@ -19,7 +21,7 @@ function toolRunMemberCount(messages: readonly NativeChatMessage[]): number {
   )
 }
 
-/** A slot's height with its tool run or update fold as the reader left it. Opened members are not
+/** A slot's height with its tool run, update fold or shown result as the reader left it. Opened members are not
  *  capped: a long run really is that tall, and a short estimate moves the page when it mounts. */
 export function estimateNativeChatSlotHeight(
   slot: NativeChatTranscriptSlot,
@@ -28,7 +30,15 @@ export function estimateNativeChatSlotHeight(
   if (slot.kind !== 'message' || !slot.drawsMessage) {
     return slot.estimatedHeight
   }
-  const { message, updates, botUpdateKey, workRun, estimatedHeight } = slot
+  const { message, updates, botUpdateKey, workRun, estimatedHeight, resultPreviewPx } = slot
+  const result =
+    resultPreviewPx === undefined
+      ? undefined
+      : nativeChatNoticeBlock(message.blocks)?.automationResult
+  if (resultPreviewPx !== undefined && result) {
+    const closed = isDisclosed(nativeChatAutomationResultDisclosureKey(result.runId)) === false
+    return closed ? estimatedHeight : estimatedHeight + resultPreviewPx
+  }
   const isOpen = isDisclosed(
     updates && botUpdateKey
       ? nativeChatBotFoldDisclosureKey(botUpdateKey)

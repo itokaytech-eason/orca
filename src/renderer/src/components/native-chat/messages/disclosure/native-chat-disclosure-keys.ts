@@ -7,6 +7,11 @@ export function nativeChatToolRunDisclosureKey(
   return `run:${disclosureId}:${expandSignal}:${revealRequestId ?? '-'}`
 }
 
+/** What an automation run's opened result is remembered by. */
+export function nativeChatAutomationResultDisclosureKey(runId: string): string {
+  return `automation-result:${runId}`
+}
+
 /** What an opened fold of bot updates is remembered by, its members' measurements too. */
 export function nativeChatBotFoldDisclosureKey(foldKey: string): string {
   return `bot-fold:${foldKey}`

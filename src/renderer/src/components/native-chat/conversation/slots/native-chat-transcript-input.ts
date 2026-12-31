@@ -15,6 +15,7 @@ import type { NativeChatSubagentHead } from '../../subagents/native-chat-subagen
 
 import type { NativeChatMcpAppRef } from '#shared/native-chat/mcp-apps/native-chat-mcp-app'
 import type { OrchestrationSessionWorker } from '#shared/orchestration-session-workers'
+import type { AutomationResultNote } from '#shared/bots/automations/bot-automation-result-note'
 import type { NativeChatMarkdownImageSources } from '#shared/native-chat/transcript/images/native-chat-generated-image-answers'
 
 export type NativeChatTranscriptSlotsInput = {
@@ -70,6 +71,8 @@ export type NativeChatTranscriptSlotsInput = {
   /** Ask messages whose live items no longer wait on that ask, so they fold with updates. */
   resolvedAskMessageIds?: ReadonlySet<string>
   timedRows?: readonly { key: string; at: number }[]
+  /** Which automation results the reader chose to see without a click, so no fold holds them. */
+  opensAutomationResult?: (note: AutomationResultNote) => boolean
   /** Whether an MCP App is on screen, so its call stays out of the turn's fold. */
   showsMcpApp?: (app: NativeChatMcpAppRef) => boolean
 }
