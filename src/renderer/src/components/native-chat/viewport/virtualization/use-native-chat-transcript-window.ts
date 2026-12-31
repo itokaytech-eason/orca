@@ -298,6 +298,7 @@ export function useNativeChatTranscriptWindow({
     virtualizer,
     alignToViewportTop,
     alignIndex,
+    isAlignHeld,
     restoreScrollOffset
   })
 

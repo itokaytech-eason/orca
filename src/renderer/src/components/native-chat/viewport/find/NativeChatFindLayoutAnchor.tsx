@@ -1,8 +1,11 @@
-import { Component, useCallback, type ReactNode } from 'react'
+import { Component, useCallback, useEffect, useRef, type ReactNode } from 'react'
 import type { Virtualizer } from '@tanstack/react-virtual'
 import { nativeChatSlotIndexOf } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
-import { nativeChatTranscriptSlotRow } from '../navigation/use-native-chat-rail-jump-landing'
+import {
+  nativeChatTranscriptSlotRow,
+  settleFoldLanding
+} from '../navigation/use-native-chat-rail-jump-landing'
 import {
   nativeChatRowDrawnAbove,
   type NativeChatAlignEdge
@@ -18,6 +21,7 @@ export function useNativeChatRestoreFindAnchor({
   virtualizer,
   alignToViewportTop,
   alignIndex,
+  isAlignHeld,
   restoreScrollOffset
 }: {
   slots: readonly NativeChatTranscriptSlot[]
@@ -25,20 +29,43 @@ export function useNativeChatRestoreFindAnchor({
   virtualizer: Pick<Virtualizer<HTMLDivElement, HTMLDivElement>, 'measurementsCache'>
   alignToViewportTop: (row: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => void
   alignIndex: (index: number, edge: NativeChatAlignEdge, drawnAbove: number) => void
+  /** False once the reader, or another scroll, moves on from the restored place. */
+  isAlignHeld: () => boolean
   restoreScrollOffset: (offset: number) => void
 }): (messageId: string, offset: number, settles?: boolean) => void {
+  const cancelSettling = useRef<(() => void) | undefined>(undefined)
+  useEffect(() => () => cancelSettling.current?.(), [])
   return useCallback(
     (messageId, offset, settles = false) => {
+      cancelSettling.current?.()
       const index = nativeChatSlotIndexOf(slots, messageId)
       if (index < 0) {
         return
       }
-      const row = nativeChatTranscriptSlotRow(scrollRef.current, index)
-      if (row) {
-        const member = row.querySelector<HTMLElement>(
+      const root = scrollRef.current
+      const row = nativeChatTranscriptSlotRow(root, index)
+      const memberIn = (slotRow: HTMLElement | null): HTMLElement | null =>
+        slotRow?.querySelector<HTMLElement>(
           `[data-native-chat-bot-fold-member="${CSS.escape(messageId)}"]`
+        ) ?? null
+      const slot = slots[index]
+      if (settles && root && slot?.kind === 'message' && slot.updates) {
+        // The fold may not be drawn yet; land on it, then on the result once its place inside is known.
+        let held = true
+        cancelSettling.current = settleFoldLanding(
+          root,
+          () => {
+            held = held && isAlignHeld()
+            return held ? memberIn(nativeChatTranscriptSlotRow(root, index)) : null
+          },
+          (target) =>
+            alignToViewportTop(target, 'start', withinHeight(offset, target.offsetHeight)),
+          () => {},
+          -offset
         )
-        const target = member ?? row
+      }
+      if (row) {
+        const target = memberIn(row) ?? row
         // A message refolded behind a collapsed summary keeps the reader on that summary, not past it.
         alignToViewportTop(target, 'start', withinHeight(offset, target.offsetHeight))
         return
@@ -55,7 +82,15 @@ export function useNativeChatRestoreFindAnchor({
         restoreScrollOffset(item.start + withinHeight(offset, item.size))
       }
     },
-    [alignIndex, alignToViewportTop, slots, restoreScrollOffset, scrollRef, virtualizer]
+    [
+      alignIndex,
+      alignToViewportTop,
+      isAlignHeld,
+      slots,
+      restoreScrollOffset,
+      scrollRef,
+      virtualizer
+    ]
   )
 }
 
