@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
@@ -41,10 +42,15 @@ function useResultMark(note: AutomationResultNote): AutomationRowMark {
   return automationResultMark(note)
 }
 
+// Choices still being saved, shown on every box of their automation so the next click undoes them.
+const usePendingExpansion = create<Record<string, { expanded: boolean } | undefined>>(() => ({}))
+
 // All rows edit one saved list. Read it only after the previous write has reached the store.
 let expansionWrite = Promise.resolve()
 
 function setAutomationExpansion(key: string, expanded: boolean): void {
+  const choice = { expanded }
+  usePendingExpansion.setState({ [key]: choice })
   const save = async (): Promise<void> => {
     const before = useAppStore.getState().settings?.nativeChatExpandedAutomationResults
     const keys = new Set(before)
@@ -75,7 +81,12 @@ function setAutomationExpansion(key: string, expanded: boolean): void {
       )
     }
   }
-  expansionWrite = expansionWrite.then(save, save)
+  expansionWrite = expansionWrite.then(save, save).finally(() => {
+    // A newer click owns the box until its own save settles.
+    if (usePendingExpansion.getState()[key] === choice) {
+      usePendingExpansion.setState({ [key]: undefined })
+    }
+  })
 }
 
 /** An automation run's result in its bot's Chat, as its row; opens into the result. */
@@ -96,6 +107,7 @@ export function NativeChatAutomationResultRow({
     'settings',
     (settings) => settings?.nativeChatExpandedAutomationResults?.includes(automationKey) === true
   )
+  const pendingExpansion = usePendingExpansion((pending) => pending[automationKey])
   const { open, setOpen } = useNativeChatDisclosure(
     `automation-result:${note.runId}`,
     expandedByDefault
@@ -142,7 +154,7 @@ export function NativeChatAutomationResultRow({
             <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Checkbox
                 size="sm"
-                checked={expandedByDefault}
+                checked={pendingExpansion?.expanded ?? expandedByDefault}
                 onCheckedChange={(checked) =>
                   setAutomationExpansion(automationKey, checked === true)
                 }
