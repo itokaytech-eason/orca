@@ -12,6 +12,12 @@ export function NativeChatExpandable({
   children: React.ReactNode
 }): React.JSX.Element | null {
   const [mounted, setMounted] = useState(open || !deferMount)
+  // Content open from the start has nothing to animate. The animation's first frame is 0 px tall, and
+  // a row measured then shortens the transcript enough to move a reader near its end.
+  const [startedOpen, setStartedOpen] = useState(open)
+  if (startedOpen && !open) {
+    setStartedOpen(false)
+  }
   if (!open && !mounted) {
     return null
   }
@@ -25,7 +31,9 @@ export function NativeChatExpandable({
 
   return (
     <Collapsible ref={mounted ? undefined : onMount} open={open && mounted}>
-      <CollapsibleContent animation="height">{children}</CollapsibleContent>
+      <CollapsibleContent animation={startedOpen ? 'none' : 'height'}>
+        {children}
+      </CollapsibleContent>
     </Collapsible>
   )
 }
