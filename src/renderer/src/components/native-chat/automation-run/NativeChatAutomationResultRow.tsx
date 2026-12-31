@@ -160,7 +160,7 @@ export function NativeChatAutomationResultRow({
                   />
                   {t(
                     'components.native-chat.automationResult.expandByDefault',
-                    'Expand results from this automation by default'
+                    "Show a preview of this automation's results by default"
                   )}
                 </label>
                 <button
