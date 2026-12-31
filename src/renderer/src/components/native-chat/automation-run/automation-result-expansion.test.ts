@@ -7,6 +7,7 @@ import {
   makeAutomationResultNote,
   type AutomationResultNote
 } from '#shared/bots/automations/bot-automation-result-note'
+import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import {
   NativeChatVisualOwnerContext,
@@ -14,10 +15,13 @@ import {
 } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
+import { nativeChatGroupedSlots } from '../conversation/slots/native-chat-bot-chat-folds'
+import type { NativeChatMessageSlot } from '../conversation/slots/native-chat-transcript-slots'
 import {
   NativeChatDisclosureContext,
   useNativeChatDisclosures
 } from '../messages/disclosure/native-chat-disclosure-store'
+import { NativeChatBotUpdateFold } from '../messages/rows/NativeChatBotUpdateFold'
 import { NativeChatAutomationResultRow } from './NativeChatAutomationResultRow'
 
 type HeldSave = { reply: () => void; fail: () => void }
@@ -108,6 +112,45 @@ function transcript(rows: readonly Row[]): React.JSX.Element {
     )
   )
 }
+
+const resultMessage = (run: string): NativeChatMessage => ({
+  id: run,
+  role: 'system',
+  source: 'transcript',
+  timestamp: 0,
+  blocks: [
+    {
+      type: 'text',
+      text: run,
+      presentation: 'automation-result',
+      automationResult: makeAutomationResultNote({
+        automationId: 'news',
+        automationName: 'news',
+        botName: 'Atlas',
+        runId: run,
+        trigger: 'event',
+        outcome: 'finished',
+        result: `result of ${run}`,
+        at: 0
+      })
+    }
+  ]
+})
+
+const drawnSlot = (message: NativeChatMessage): NativeChatMessageSlot => ({
+  kind: 'message',
+  message,
+  turnKey: undefined,
+  activeTurnIsWorking: false,
+  trailingRun: false,
+  receipt: undefined,
+  status: undefined,
+  folded: false,
+  drawsMessage: true,
+  turnFolds: false,
+  turnDiff: undefined,
+  estimatedHeight: 28
+})
 
 const row = (run: string): HTMLElement => screen.getByRole('region', { name: run })
 const isOpen = (run: string): boolean => row(run).textContent.includes(`result of ${run}`)
@@ -212,11 +255,11 @@ it('keeps a choice whose save an unrelated settings write overtakes', async () =
   await toggleRow('audit-1')
   await clickBox('news-1')
   void useAppStore.getState().updateSettings({ compactWorktreeCards: true })
-  await answerAll()
-  expect(isChecked('news-1')).toBe(true)
-
+  // This save starts once the first answers, before the overtaking write publishes anything.
   await clickBox('audit-1')
   await answerAll()
+
+  expect([isChecked('news-1'), isChecked('audit-1')]).toEqual([true, true])
   expect(saved.nativeChatExpandedAutomationResults).toEqual([
     '["local","news"]',
     '["local","audit"]'
@@ -261,6 +304,38 @@ it('returns the box to the saved choice when the save fails', async () => {
   await answerAll()
   expect(isChecked('news-1')).toBe(true)
   expect(saved.nativeChatExpandedAutomationResults).toEqual(['["local","news"]'])
+})
+
+it('opens a fold of back-to-back results when their automation opens by default', async () => {
+  startWith(['["local","news"]'])
+  const updates = ['news-1', 'news-2'].map(resultMessage)
+  const slots = nativeChatGroupedSlots(updates.map(drawnSlot), { botChat: true })
+  expect(slots.map((slot) => slot.kind === 'message' && slot.updates?.length)).toEqual([2])
+
+  render(
+    createElement(
+      Transcript,
+      null,
+      createElement(
+        NativeChatVisualOwnerContext,
+        { value: LOCAL },
+        createElement(NativeChatBotUpdateFold, {
+          updates,
+          renderUpdate: (message) =>
+            createElement(NativeChatAutomationResultRow, {
+              note: message.blocks.flatMap((block) =>
+                block.type === 'text' && block.automationResult ? [block.automationResult] : []
+              )[0]!
+            })
+        })
+      )
+    )
+  )
+  expect(screen.queryAllByText(/^result of news-/)).toHaveLength(2)
+
+  // Closed by hand, it stays closed.
+  await settle(() => fireEvent.click(document.querySelector('[data-native-chat-bot-fold-toggle]')!))
+  expect(screen.queryAllByText(/^result of news-/)).toHaveLength(0)
 })
 
 it("offers no preference on a post the bot sent itself, which isn't a run", async () => {
