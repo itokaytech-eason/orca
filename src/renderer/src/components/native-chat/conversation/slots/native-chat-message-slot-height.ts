@@ -1,6 +1,8 @@
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
+import { nativeChatNoticeBlock } from '#shared/native-chat/transcript/notices/native-chat-notice'
 import {
   estimateNativeChatRowHeight,
+  nativeChatResultPreviewHeight,
   nativeChatRowContentMetrics
 } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
@@ -35,4 +37,20 @@ export function nativeChatMessageSlotHeight(
     },
     typography
   )
+}
+
+/** What marks an automation result that opens by default, and the height its preview adds. */
+export function nativeChatResultPreview(
+  message: NativeChatMessage,
+  {
+    opensAutomationResult,
+    typography
+  }: Pick<NativeChatTranscriptSlotsInput, 'opensAutomationResult' | 'typography'>
+): Pick<NativeChatMessageSlot, 'resultPreviewPx'> | undefined {
+  const result = opensAutomationResult
+    ? nativeChatNoticeBlock(message.blocks)?.automationResult
+    : undefined
+  return result && opensAutomationResult?.(result)
+    ? { resultPreviewPx: nativeChatResultPreviewHeight(result.result, typography) }
+    : undefined
 }
