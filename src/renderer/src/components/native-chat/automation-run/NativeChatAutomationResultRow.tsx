@@ -22,6 +22,7 @@ import { NativeChatMarkdown } from '../markdown/NativeChatMarkdown'
 import { NativeChatCodeBlock } from '../markdown/code/NativeChatCodeBlock'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { useNativeChatDisclosure } from '../messages/disclosure/native-chat-disclosure-store'
+import { automationExpansionKey } from './automation-expansion-key'
 import { useAutomationRunWording } from './automation-run-wording'
 import { RUN_LINK_BUTTON } from './automation-run-link-button'
 import { NativeChatAutomationRowFrame, ROW_NOTE } from './NativeChatAutomationRowFrame'
@@ -102,7 +103,7 @@ export function NativeChatAutomationResultRow({
   const owner = useNativeChatVisualOwner()
   const { say } = useAutomationRunWording(NO_RULES)
   const hostId = getRuntimeTargetHostId(owner?.target ?? { kind: 'local' })
-  const automationKey = JSON.stringify([hostId, note.automationId])
+  const automationKey = automationExpansionKey(hostId, note.automationId)
   const expandedByDefault = useAppStoreKey(
     'settings',
     (settings) => settings?.nativeChatExpandedAutomationResults?.includes(automationKey) === true

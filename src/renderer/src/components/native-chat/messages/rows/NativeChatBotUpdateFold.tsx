@@ -7,6 +7,11 @@ import { memo, useCallback, useContext, useId, useLayoutEffect, useMemo, useStat
 import { Brain, ListTodo, Notebook, Send, Wrench, Zap } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
+import { nativeChatNoticeBlock } from '#shared/native-chat/transcript/notices/native-chat-notice'
+import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
+import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { automationExpansionKey } from '../../automation-run/automation-expansion-key'
 import { NativeChatAutomationMark } from '../../automation-run/NativeChatAutomationMark'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import { nativeChatBotFoldDisclosureKey } from '../disclosure/native-chat-disclosure-keys'
@@ -98,6 +103,21 @@ function UpdateMark({
   }
 }
 
+function useHoldsExpandedResult(updates: readonly NativeChatMessage[]): boolean {
+  const hostId = getRuntimeTargetHostId(useNativeChatVisualOwner()?.target ?? { kind: 'local' })
+  const keys = useMemo(
+    () =>
+      updates.flatMap((message) => {
+        const note = nativeChatNoticeBlock(message.blocks)?.automationResult
+        return note ? [automationExpansionKey(hostId, note.automationId)] : []
+      }),
+    [updates, hostId]
+  )
+  return useAppStoreKey('settings', (settings) =>
+    keys.some((key) => settings?.nativeChatExpandedAutomationResults?.includes(key) === true)
+  )
+}
+
 export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
   updates,
   renderUpdate,
@@ -119,7 +139,9 @@ export const NativeChatBotUpdateFold = memo(function NativeChatBotUpdateFold({
   const disclosureKey = foldKey
     ? nativeChatBotFoldDisclosureKey(foldKey)
     : nativeChatBotFoldKey(updates)
-  const { open: disclosed, setOpen } = useNativeChatDisclosure(disclosureKey, false)
+  // Folded shut, a result whose automation opens by default would still need a click.
+  const opensByDefault = useHoldsExpandedResult(updates)
+  const { open: disclosed, setOpen } = useNativeChatDisclosure(disclosureKey, opensByDefault)
   const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
   const count = useMemo(() => nativeChatBotFoldCount(updates), [updates])
   const liveMarks = useMemo(() => foldMarks(updates, t), [updates, t])
